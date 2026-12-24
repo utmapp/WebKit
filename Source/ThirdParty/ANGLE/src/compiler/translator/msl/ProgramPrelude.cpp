@@ -508,7 +508,11 @@ PROGRAM_PRELUDE_DECLARE(mixBool,
 template <typename T, int N>
 ANGLE_ALWAYS_INLINE metal::vec<T,N> ANGLE_mix_bool(metal::vec<T, N> a, metal::vec<T, N> b, metal::vec<bool, N> c)
 {
-    return metal::mix(a, b, static_cast<metal::vec<T,N>>(c));
+    // metal::mix computes a*(1-c)+b*c, which flushes denormal float
+    // payloads to zero. intBitsToFloat values routed through mix()
+    // (e.g. virgl's texture-size smuggling) lose their bit pattern, so
+    // select bit-exactly instead.
+    return metal::select(a, b, c);
 }
 )")
 
